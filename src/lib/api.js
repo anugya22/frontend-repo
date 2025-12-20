@@ -1,5 +1,6 @@
 // API functions for communicating with backend
-const BASE_URL = import.meta.env.VITE_API_URL;
+const BASE_URL = import.meta.env.VITE_API_URL || 'https://flight-backend-repo.onrender.com'
+
 
 // Helper function to make API calls with error handling
 const apiCall = async (endpoint, options = {}) => {
