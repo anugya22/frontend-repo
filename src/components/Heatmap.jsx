@@ -25,8 +25,10 @@ const Heatmap = ({ route, data: propData, isDarkMode = false }) => {
     if (!route?.origin) return;
 
     setLoading(true);
+    const BASE_URL = import.meta.env.VITE_API_BASE_URL;
+    
     fetch(
-      `http://localhost:5050/metrics?origin=${route.origin}&destination=${route.destination}`
+      `${BASE_URL}/metrics?origin=${route.origin}&destination=${route.destination}`
     )
       .then((res) => res.json())
       .then((metricsData) => {
