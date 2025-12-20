@@ -41,7 +41,8 @@ const LiveFlights = ({ route, isDarkMode = false }) => {
       setFlights(Array.isArray(routeData) ? routeData : routeData.flights || [])
       
       // Fetch all flights for overview
-      const allResponse = await fetch('http://localhost:5050/flights/all')
+      const allResponse = await fetch(`${import.meta.env.VITE_API_URL || 'https://flight-backend-repo.onrender.com'}/flights/all`)
+
       const allData = await allResponse.json()
       
       setAllFlights(allData.flights || [])
@@ -59,7 +60,7 @@ const LiveFlights = ({ route, isDarkMode = false }) => {
     setLoading(true)
     try {
       // Force backend to refresh cache
-      await fetch('http://localhost:5050/refresh', { method: 'POST' })
+      await fetch(`${import.meta.env.VITE_API_URL || 'https://flight-backend-repo.onrender.com'}/refresh`, { method: 'POST' })
       await fetchFlights()
     } catch (err) {
       setError(err.message)
