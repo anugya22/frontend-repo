@@ -1,5 +1,5 @@
 // API functions for communicating with backend
-const BASE_URL = 'http://localhost:5050'
+const BASE_URL = 'https://flight-backend-repo.onrender.com'
 
 // Helper function to make API calls with error handling
 const apiCall = async (endpoint, options = {}) => {
