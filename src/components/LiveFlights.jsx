@@ -25,8 +25,14 @@ const LiveFlights = ({ route, isDarkMode = false }) => {
       setError(null)
       
       // Fetch route-specific flights
-      const routeResponse = await fetch(`http://localhost:5050/flights?origin=${route?.origin || 'BOM'}&destination=${route?.destination || 'DEL'}`)
-      const routeData = await routeResponse.json()
+      const BASE_URL =
+        import.meta.env.VITE_API_URL || 'https://flight-backend-repo.onrender.com'
+
+      const routeResponse = await fetch(
+        `${BASE_URL}/flights?origin=${route?.origin || 'BOM'}&destination=${route?.destination || 'DEL'}`
+      )
+
+      const  routeData = await routeResponse.json()
       
       if (routeData.error) {
         throw new Error(routeData.error)
