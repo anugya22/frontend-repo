@@ -27,8 +27,11 @@ const DelayChart = ({ route, isDarkMode = false }) => {
         const destination = route?.destination || 'DEL'
         
         console.log(`DelayChart: Fetching data for ${origin} → ${destination}`)
+
         
-        const response = await fetch(`http://localhost:5050/metrics?origin=${origin}&destination=${destination}`)
+        
+        const response = await fetch(`${import.meta.env.VITE_API_URL || 'https://flight-backend-repo.onrender.com'}/metrics?origin=${origin}&destination=${destination}`)
+
         const metricsData = await response.json()
         
         if (metricsData.error) {
