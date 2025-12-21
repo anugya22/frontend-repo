@@ -9,7 +9,7 @@ import DelayChart from './components/DelayChart'
 import AirlineChart from './components/AirlineChart'
 import Heatmap from './components/Heatmap'
 import MapView from './components/MapView'
-import EasyRescheduler from './components/Rescheduler' // Use the new easy rescheduler
+import EasyRescheduler from './components/Rescheduler'
 import LiveFlights from './components/LiveFlights'
 import FloatingChatBox from './components/ChatBox'
 
@@ -19,11 +19,11 @@ import { getMetrics, healthCheck } from './lib/api'
 function App() {
   const [selectedRoute, setSelectedRoute] = useState({ origin: 'BOM', destination: 'DEL' })
   const [metricsData, setMetricsData] = useState(null)
-  const [loading, setLoading] = useState(false) // Change default to false
+  const [loading, setLoading] = useState(false)
   const [error, setError] = useState(null)
   const [backendStatus, setBackendStatus] = useState('checking')
   const [isDarkMode, setIsDarkMode] = useState(true)
-  const [currentView, setCurrentView] = useState('live') // Default to live
+  const [currentView, setCurrentView] = useState('live')
   const [isChatExpanded, setIsChatExpanded] = useState(false)
 
   // Available Indian routes
@@ -74,54 +74,73 @@ function App() {
         console.log('✅ Backend connected:', health)
       } else {
         setBackendStatus('error')
-        setError('Backend server is not responding. Please ensure the backend is running on port 5050.')
+        setError('Backend server is not responding.')
       }
     }
     checkBackend()
   }, [])
 
-  // Fetch metrics only for dashboard view and when route changes
+  // FIX 3: Improved metrics fetching with proper guards and cleanup
   useEffect(() => {
-    if (currentView !== 'dashboard' || backendStatus !== 'connected') {
+    if (
+      currentView !== 'dashboard' ||
+      backendStatus !== 'connected' ||
+      !selectedRoute?.origin ||
+      !selectedRoute?.destination
+    ) {
       return
     }
-    
+
+    let isMounted = true
+
     const fetchMetrics = async () => {
       setLoading(true)
       setError(null)
-      
+
       try {
         console.log(`App: Fetching metrics for ${selectedRoute.origin} → ${selectedRoute.destination}`)
         const data = await getMetrics(selectedRoute.origin, selectedRoute.destination)
-        
-        if (data && !data.error) {
+
+        if (!isMounted) return
+
+        if (data && !data.error && data.cards) {
           setMetricsData(data)
           console.log('✅ Metrics loaded:', data)
         } else {
-          setError(data.error || 'Failed to fetch metrics data')
+          setError(data?.error || 'Invalid analytics response')
         }
       } catch (err) {
         console.error('Metrics fetch error:', err)
-        setError('Network error: Unable to fetch data')
+        if (isMounted) {
+          setError('Network error while loading analytics')
+        }
       } finally {
-        setLoading(false)
+        if (isMounted) {
+          setLoading(false)
+        }
       }
     }
 
     fetchMetrics()
-  }, [selectedRoute.origin, selectedRoute.destination, backendStatus, currentView])
 
-  // Handle route selection - FIX: Make sure route is properly updated
+    return () => {
+      isMounted = false
+    }
+  }, [currentView, backendStatus, selectedRoute])
+
+  // FIX 1: Stabilize route changes to prevent unnecessary re-renders
   const handleRouteChange = (event) => {
     const [origin, destination] = event.target.value.split('-')
-    const newRoute = { origin, destination }
-    
-    console.log('🔄 Route changed to:', newRoute)
-    setSelectedRoute(newRoute)
-    
-    // Clear previous data when route changes
-    setMetricsData(null)
+
+    setSelectedRoute(prev => {
+      if (prev.origin === origin && prev.destination === destination) {
+        return prev // avoid unnecessary re-render
+      }
+      return { origin, destination }
+    })
+
     setError(null)
+    console.log('🔄 Route changed to:', { origin, destination })
   }
 
   const toggleTheme = () => {
@@ -239,7 +258,7 @@ function App() {
                 )}
               </motion.button>
 
-              {/* Route Selector - FIX: Show actual selected route */}
+              {/* Route Selector */}
               <div className="flex items-center space-x-3">
                 <MapPin className={`w-5 h-5 ${themeClasses.textSecondary}`} />
                 <select
@@ -268,7 +287,7 @@ function App() {
 
       {/* Main Content */}
       <main className={`max-w-7xl mx-auto px-4 py-6 space-y-6 ${isChatExpanded ? 'pr-80' : ''} transition-all duration-300`}>
-        {/* Live Flights View */}
+        {/* FIX 4: Live Flights View with key prop for remounting */}
         {currentView === 'live' && (
           <motion.div
             key="live-flights"
@@ -276,11 +295,15 @@ function App() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.3 }}
           >
-            <LiveFlights route={selectedRoute} isDarkMode={isDarkMode} />
+            <LiveFlights 
+              key={`live-${selectedRoute.origin}-${selectedRoute.destination}`}
+              route={selectedRoute} 
+              isDarkMode={isDarkMode} 
+            />
           </motion.div>
         )}
 
-        {/* Dashboard View - FIX: Pass route to ALL components */}
+        {/* Dashboard View */}
         {currentView === 'dashboard' && (
           <motion.div
             key="dashboard"
@@ -306,25 +329,33 @@ function App() {
               >
                 <p className="text-red-400">{error}</p>
               </motion.div>
-            ) : (
+            ) : metricsData ? (
+              /* FIX 5: Protected dashboard rendering - only render if data exists */
               <>
                 <MetricsCards data={metricsData?.cards} isDarkMode={isDarkMode} route={selectedRoute} />
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                  {/* FIX: Pass route to DelayChart and AirlineChart */}
                   <DelayChart route={selectedRoute} isDarkMode={isDarkMode} />
                   <AirlineChart data={metricsData?.airline_delays} isDarkMode={isDarkMode} route={selectedRoute} />
                 </div>
                 <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
-                  {/* FIX: Pass route to Heatmap and MapView */}
                   <Heatmap route={selectedRoute} isDarkMode={isDarkMode} />
-                  <MapView route={selectedRoute} isDarkMode={isDarkMode} />
+                  {/* FIX 4: MapView with key prop for remounting */}
+                  <MapView 
+                    key={`map-${selectedRoute.origin}-${selectedRoute.destination}`}
+                    route={selectedRoute} 
+                    isDarkMode={isDarkMode} 
+                  />
                 </div>
               </>
+            ) : (
+              <div className={`text-center ${themeClasses.textSecondary} py-10`}>
+                <p>Select a route to load analytics</p>
+              </div>
             )}
           </motion.div>
         )}
 
-        {/* Scheduler View - FIX: Pass route to Rescheduler */}
+        {/* Scheduler View */}
         {currentView === 'scheduler' && (
           <motion.div
             key="scheduler"
