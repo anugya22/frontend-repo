@@ -2,6 +2,7 @@ import React, { useEffect, useState, useMemo } from 'react'
 import { motion } from 'framer-motion'
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts'
 import { Clock, TrendingUp } from 'lucide-react'
+import { getMetrics } from '../lib/api'
 
 const DelayChart = ({ route, isDarkMode = false }) => {
   const [data, setData] = useState(null)
@@ -16,7 +17,6 @@ const DelayChart = ({ route, isDarkMode = false }) => {
     border: isDarkMode ? 'border-gray-700' : 'border-gray-200',
   }
 
-  // Fix: Actually use the route prop instead of hardcoding BOM-DEL
   useEffect(() => {
     const fetchData = async () => {
       setLoading(true)
@@ -27,12 +27,8 @@ const DelayChart = ({ route, isDarkMode = false }) => {
         const destination = route?.destination || 'DEL'
         
         console.log(`DelayChart: Fetching data for ${origin} → ${destination}`)
-
         
-        
-        const response = await fetch(`${import.meta.env.VITE_API_URL || 'https://flight-backend-repo.onrender.com'}/metrics?origin=${origin}&destination=${destination}`)
-
-        const metricsData = await response.json()
+        const metricsData = await getMetrics(origin, destination)
         
         if (metricsData.error) {
           throw new Error(metricsData.error)
@@ -52,7 +48,7 @@ const DelayChart = ({ route, isDarkMode = false }) => {
     }
 
     fetchData()
-  }, [route?.origin, route?.destination]) // Fix: Watch for route changes
+  }, [route?.origin, route?.destination])
 
   // Process data for the chart
   const processedData = useMemo(() => {
@@ -145,7 +141,7 @@ const DelayChart = ({ route, isDarkMode = false }) => {
 
   return (
     <motion.div className={`${themeClasses.bgSecondary} rounded-lg p-6 border ${themeClasses.border} hover:${isDarkMode ? 'border-gray-600' : 'border-gray-300'} transition-colors`}>
-      {/* Header - Now shows actual selected route */}
+      {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center space-x-3">
           <Clock className="w-5 h-5 text-orange-400" />
